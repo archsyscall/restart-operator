@@ -21,10 +21,10 @@ type RestartSchedule struct {
 	Status RestartScheduleStatus `json:"status,omitempty"`
 }
 
-type RestartScheduleSpec struct {
-	// +kubebuilder:validation:Required
-	// +kubebuilder:validation:Pattern=`^(\d+|\*)(/\d+)?(\s+(\d+|\*)(/\d+)?){4}$`
-	Schedule string `json:"schedule"`
+	type RestartScheduleSpec struct {
+		// +kubebuilder:validation:Required
+		// +kubebuilder:validation:Pattern=`^((TZ=|CRON_TZ=)[A-Za-z/_]+(\s+))?(([0-9]+|\*)([-,/]([0-9]+|\*))*\s+){4}([0-9]+|\*)([-,/]([0-9]+|\*))*$`
+		Schedule string `json:"schedule"`
 
 	// +kubebuilder:validation:Required
 	TargetRef TargetRef `json:"targetRef"`
