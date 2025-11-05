@@ -23,7 +23,7 @@ spec:
                 schedule:
                   type: string
                   description: "Schedule in Cron format"
-                  pattern: "^(\\d+|\\*)(/\\d+)?(\\s+(\\d+|\\*)(/\\d+)?){4}$"
+                  pattern: "^((TZ=|CRON_TZ=)[A-Za-z/_]+(\\s+))?(([0-9]+|\\*)([-,/]([0-9]+|\\*))*\\s+){4}([0-9]+|\\*)([-,/]([0-9]+|\\*))*$"
                 targetRef:
                   type: object
                   required:

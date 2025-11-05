@@ -4,8 +4,15 @@ metadata:
   name: deployment-restart-sample
   namespace: default
 spec:
-  # Every minute (5 fields standard format: minute, hour, day of month, month, day of week)
-  schedule: "* * * * *"
+  # Restart at 2 AM every day (5 fields standard format: minute, hour, day of month, month, day of week)
+  # Supported formats:
+  #   - Basic: "0 2 * * *" (at 2 AM daily)
+  #   - Step syntax: "*/5 * * * *" (every 5 minutes)
+  #   - Ranges: "0 9-17 * * *" (hourly from 9 AM to 5 PM)
+  #   - Lists: "0 9,12,15,18 * * *" (at 9 AM, noon, 3 PM, 6 PM)
+  #   - Timezone: "TZ=America/New_York 0 2 * * *" (at 2 AM in New York timezone)
+  #   - CRON_TZ: "CRON_TZ=UTC 0 2 * * *" (at 2 AM UTC)
+  schedule: "0 2 * * *"
   targetRef:
     kind: Deployment
     name: example-deployment

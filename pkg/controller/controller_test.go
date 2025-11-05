@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"regexp"
 	"sync"
 	"testing"
 	"time"
@@ -31,9 +32,6 @@ func TestCronScheduleValidation(t *testing.T) {
 	_ = v1alpha1.AddToScheme(s)
 	_ = appsv1.AddToScheme(s)
 
-	validSchedule := "0 * * * *"
-	invalidSchedule := "invalid cron"
-
 	tests := []struct {
 		name        string
 		schedule    string
@@ -41,13 +39,38 @@ func TestCronScheduleValidation(t *testing.T) {
 	}{
 		{
 			name:        "Valid schedule",
-			schedule:    validSchedule,
+			schedule:    "0 * * * *",
 			shouldError: false,
 		},
 		{
 			name:        "Invalid schedule",
-			schedule:    invalidSchedule,
+			schedule:    "invalid cron",
 			shouldError: true,
+		},
+		{
+			name:        "Step syntax - every 5 minutes",
+			schedule:    "*/5 * * * *",
+			shouldError: false,
+		},
+		{
+			name:        "Step syntax - every 3 hours",
+			schedule:    "0 */3 * * *",
+			shouldError: false,
+		},
+		{
+			name:        "Range syntax",
+			schedule:    "0 9-17 * * *",
+			shouldError: false,
+		},
+		{
+			name:        "List syntax",
+			schedule:    "0 9,12,15,18 * * *",
+			shouldError: false,
+		},
+		{
+			name:        "Range with step",
+			schedule:    "0 0-23/2 * * *",
+			shouldError: false,
 		},
 	}
 
@@ -58,6 +81,103 @@ func TestCronScheduleValidation(t *testing.T) {
 				assert.Error(t, err)
 			} else {
 				assert.NoError(t, err)
+			}
+		})
+	}
+}
+
+func TestCronRegexSchemaValidation(t *testing.T) {
+	// This is the regex from types.go
+	pattern := `^((TZ=|CRON_TZ=)[A-Za-z/_]+(\s+))?(([0-9]+|\*)([-,/]([0-9]+|\*))*\s+){4}([0-9]+|\*)([-,/]([0-9]+|\*))*$`
+	re, err := regexp.Compile(pattern)
+	assert.NoError(t, err)
+
+	tests := []struct {
+		name   string
+		input  string
+		should bool
+	}{
+		// Valid expressions
+		{
+			name:   "Basic cron expression",
+			input:  "0 * * * *",
+			should: true,
+		},
+		{
+			name:   "Step syntax - every 5 minutes",
+			input:  "*/5 * * * *",
+			should: true,
+		},
+		{
+			name:   "Step syntax - every 3 hours",
+			input:  "0 */3 * * *",
+			should: true,
+		},
+		{
+			name:   "Range syntax",
+			input:  "0 9-17 * * *",
+			should: true,
+		},
+		{
+			name:   "List syntax",
+			input:  "0 9,12,15,18 * * *",
+			should: true,
+		},
+		{
+			name:   "Range with step",
+			input:  "0 0-23/2 * * *",
+			should: true,
+		},
+		{
+			name:   "Every minute",
+			input:  "* * * * *",
+			should: true,
+		},
+		{
+			name:   "With TZ prefix",
+			input:  "TZ=UTC 0 2 * * *",
+			should: true,
+		},
+		{
+			name:   "With CRON_TZ prefix",
+			input:  "CRON_TZ=America/New_York 0 2 * * *",
+			should: true,
+		},
+		{
+			name:   "With TZ and step syntax",
+			input:  "TZ=Europe/London */5 * * * *",
+			should: true,
+		},
+		{
+			name:   "With CRON_TZ and complex expression",
+			input:  "CRON_TZ=Asia/Tokyo 0 */3 1-15 * 1-5",
+			should: true,
+		},
+		// Invalid expressions
+		{
+			name:   "Missing fields",
+			input:  "0 * * *",
+			should: false,
+		},
+		{
+			name:   "Too many fields",
+			input:  "0 * * * * *",
+			should: false,
+		},
+		{
+			name:   "Invalid text",
+			input:  "invalid cron expression",
+			should: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			matches := re.MatchString(tt.input)
+			if tt.should {
+				assert.True(t, matches, "expected %q to match regex", tt.input)
+			} else {
+				assert.False(t, matches, "expected %q to NOT match regex", tt.input)
 			}
 		})
 	}
